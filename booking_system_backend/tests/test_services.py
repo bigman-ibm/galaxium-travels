@@ -1,5 +1,8 @@
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -481,6 +484,118 @@ class TestBookingService:
         result = booking.get_bookings(db_session, 999)
         assert result == []
 
+
+class TestCancellationPreview:
+    """Test the cancellation policy and the preview service."""
+
+    PRICE = 1000000
+
+    @pytest.mark.parametrize("days, tier, refund, fee, credit, forfeited", [
+        (30, "full_refund", 1000000, 0, 0, 0),
+        (7, "full_refund", 1000000, 0, 0, 0),
+        (6, "partial_refund", 750000, 100000, 150000, 0),
+        (3, "partial_refund", 750000, 100000, 150000, 0),
+        (2, "minimal_credit", 0, 250000, 250000, 500000),
+        (1, "minimal_credit", 0, 250000, 250000, 500000),
+        (0, "forfeit", 0, 0, 0, 1000000),
+        (-2, "forfeit", 0, 0, 0, 1000000),
+    ])
+    def test_breakdown_by_days_to_departure(self, days, tier, refund, fee, credit, forfeited):
+        result = booking.calculate_cancellation_breakdown(1, self.PRICE, days)
+        assert result.tier == tier
+        assert result.refund_amount == refund
+        assert result.fee_amount == fee
+        assert result.credit_amount == credit
+        assert result.forfeited_amount == forfeited
+        assert refund + fee + credit + forfeited == self.PRICE
+        assert result.days_until_departure == max(days, 0)
+
+    def test_breakdown_never_loses_credits_to_rounding(self):
+        result = booking.calculate_cancellation_breakdown(1, 1001, 4)
+        total = (result.refund_amount + result.fee_amount
+                 + result.credit_amount + result.forfeited_amount)
+        assert total == 1001
+
+    @pytest.mark.parametrize("value", [
+        "2099-01-01 09:00",
+        "2099-01-01T09:00:00Z",
+        "2099-01-01T09:00:00+00:00",
+    ])
+    def test_parse_departure_time_formats(self, value):
+        parsed = booking.parse_departure_time(value)
+        assert parsed == datetime(2099, 1, 1, 9, 0, tzinfo=UTC)
+
+    def _add_booking(self, db_session, departure_time, status="booked"):
+        db_session.add(User(name="Test User", email="test@example.com"))
+        db_session.add(Flight(
+            origin="Earth", destination="Mars",
+            departure_time=departure_time, arrival_time="2099-01-01T17:00:00Z",
+            base_price=self.PRICE, economy_seats_available=5,
+            business_seats_available=3, galaxium_seats_available=1
+        ))
+        db_session.commit()
+        user_obj = db_session.query(User).first()
+        flight_obj = db_session.query(Flight).first()
+        db_session.add(Booking(
+            user_id=user_obj.user_id, flight_id=flight_obj.flight_id, status=status,
+            booking_time="2098-12-01T10:00:00+00:00", seat_class="economy", price_paid=self.PRICE
+        ))
+        db_session.commit()
+        return db_session.query(Booking).first()
+
+    def test_preview_with_seed_departure_format(self, db_session):
+        """Seeded flights store ISO 8601 with a Z suffix, exactly as seed.py writes them."""
+        booking_obj = self._add_booking(db_session, "2099-01-01T09:00:00Z")
+        now = datetime(2098, 12, 29, 9, 0, tzinfo=UTC)  # 3 days out
+
+        result = booking.get_cancellation_preview(db_session, booking_obj.booking_id, now=now)
+
+        assert result.tier == "partial_refund"
+        assert result.days_until_departure == 3
+        assert result.refund_amount == 750000
+
+    def test_preview_with_fixture_departure_format(self, db_session):
+        booking_obj = self._add_booking(db_session, "2099-01-01 09:00")
+        now = datetime(2099, 1, 1, 6, 0, tzinfo=UTC)  # same day
+
+        result = booking.get_cancellation_preview(db_session, booking_obj.booking_id, now=now)
+
+        assert result.tier == "forfeit"
+        assert result.refund_amount == 0
+        assert result.forfeited_amount == self.PRICE
+
+    def test_preview_full_refund_without_injected_now(self, db_session):
+        booking_obj = self._add_booking(db_session, "2099-01-01T09:00:00Z")
+
+        result = booking.get_cancellation_preview(db_session, booking_obj.booking_id)
+
+        assert result.tier == "full_refund"
+        assert result.refund_amount == self.PRICE
+
+    def test_preview_does_not_cancel_the_booking(self, db_session):
+        booking_obj = self._add_booking(db_session, "2099-01-01T09:00:00Z")
+
+        booking.get_cancellation_preview(db_session, booking_obj.booking_id)
+
+        db_session.refresh(booking_obj)
+        assert booking_obj.status == "booked"
+
+    def test_preview_booking_not_found(self, db_session):
+        result = booking.get_cancellation_preview(db_session, 999)
+        assert isinstance(result, ErrorResponse)
+        assert result.error_code == "BOOKING_NOT_FOUND"
+
+    def test_preview_already_cancelled(self, db_session):
+        booking_obj = self._add_booking(db_session, "2099-01-01T09:00:00Z", status="cancelled")
+        result = booking.get_cancellation_preview(db_session, booking_obj.booking_id)
+        assert isinstance(result, ErrorResponse)
+        assert result.error_code == "ALREADY_CANCELLED"
+
+    def test_preview_invalid_departure_time(self, db_session):
+        booking_obj = self._add_booking(db_session, "not a date")
+        result = booking.get_cancellation_preview(db_session, booking_obj.booking_id)
+        assert isinstance(result, ErrorResponse)
+        assert result.error_code == "INVALID_DEPARTURE_TIME"
 
 
 class TestFlightFiltering:
