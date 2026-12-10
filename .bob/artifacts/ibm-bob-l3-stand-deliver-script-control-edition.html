@@ -1,0 +1,510 @@
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IBM Bob L3 — Stand &amp; Deliver Script</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    background: #ffffff;
+    color: #1f2328;
+  }
+
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 24px 48px;
+  }
+
+  .header {
+    border-bottom: 2px solid #e5e7eb;
+    padding-bottom: 20px;
+    margin-bottom: 28px;
+  }
+  .header h1 { font-size: 22px; font-weight: 700; color: #1f2328; }
+  .header .subtitle { font-size: 13px; color: #57606a; margin-top: 4px; }
+  .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 3px 10px;
+    border-radius: 12px; letter-spacing: 0.03em;
+  }
+  .badge-blue   { background: #dbeafe; color: #1d4ed8; }
+  .badge-purple { background: #ede9fe; color: #6d28d9; }
+  .badge-green  { background: #dcfce7; color: #15803d; }
+  .badge-amber  { background: #fef9c3; color: #92400e; }
+  .badge-red    { background: #fee2e2; color: #991b1b; }
+
+  .setup-block {
+    background: #f7f8fa; border: 1px solid #e5e7eb;
+    border-left: 4px solid #3b82d4; border-radius: 4px;
+    padding: 16px 18px; margin-bottom: 28px;
+  }
+  .setup-block h3 {
+    font-size: 12px; font-weight: 700; color: #3b82d4;
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px;
+  }
+  .setup-block ol { padding-left: 18px; }
+  .setup-block li { margin-bottom: 5px; font-size: 13px; }
+  .setup-block code {
+    background: #e5e7eb; padding: 1px 5px; border-radius: 3px;
+    font-size: 12px; font-family: "SF Mono", "Fira Code", monospace;
+  }
+
+  .scoring-reminder {
+    background: #fff7ed; border: 1px solid #fed7aa;
+    border-radius: 4px; padding: 12px 16px; margin-bottom: 28px;
+  }
+  .scoring-reminder h3 {
+    font-size: 12px; font-weight: 700; color: #c2410c;
+    text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;
+  }
+  .scoring-reminder table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .scoring-reminder td { padding: 4px 8px; border-bottom: 1px solid #fed7aa; vertical-align: top; }
+  .scoring-reminder td:first-child { font-weight: 600; white-space: nowrap; color: #9a3412; width: 1%; }
+
+  /* Control callout — the new element */
+  .control-moment {
+    background: #f0fdf4; border: 1px solid #86efac;
+    border-left: 4px solid #16a34a; border-radius: 4px;
+    padding: 12px 16px; margin: 4px 0;
+  }
+  .control-moment .cm-header {
+    font-size: 11px; font-weight: 700; color: #15803d;
+    text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px;
+  }
+  .control-moment p { font-size: 13px; color: #14532d; margin: 0; }
+
+  .act {
+    margin-bottom: 28px; border: 1px solid #e5e7eb;
+    border-radius: 6px; overflow: hidden;
+  }
+  .act-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 16px; background: #f7f8fa;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .act-num {
+    font-size: 11px; font-weight: 700; background: #1f2328; color: #ffffff;
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .act-title { font-size: 14px; font-weight: 700; color: #1f2328; flex: 1; }
+  .act-time  { font-size: 11px; color: #57606a; font-weight: 600; }
+  .act-body  { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  .block { display: flex; gap: 10px; }
+  .block-label {
+    flex-shrink: 0; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 7px; border-radius: 3px;
+    height: fit-content; margin-top: 2px;
+    min-width: 36px; text-align: center;
+  }
+  .label-do   { background: #dbeafe; color: #1d4ed8; }
+  .label-say  { background: #f3f4f6; color: #374151; }
+  .label-tip  { background: #fef9c3; color: #92400e; }
+  .label-why  { background: #ede9fe; color: #6d28d9; }
+
+  .block-content { flex: 1; font-size: 13.5px; }
+
+  .say-text {
+    background: #f7f8fa; border-left: 3px solid #d1d5db;
+    padding: 12px 16px; border-radius: 0 4px 4px 0;
+    font-size: 14px; line-height: 1.75; color: #1f2328;
+  }
+  .say-text p { margin-bottom: 10px; }
+  .say-text p:last-child { margin-bottom: 0; }
+
+  .tip-text {
+    background: #fef9c3; border-left: 3px solid #fbbf24;
+    padding: 10px 14px; border-radius: 0 4px 4px 0;
+    font-size: 13px; color: #78350f;
+  }
+  .why-text {
+    background: #ede9fe; border-left: 3px solid #a78bfa;
+    padding: 10px 14px; border-radius: 0 4px 4px 0;
+    font-size: 13px; color: #4c1d95;
+  }
+
+  .emphasis { font-weight: 700; }
+
+  .prompt-box {
+    background: #1f2328; color: #e6edf3;
+    padding: 12px 16px; border-radius: 5px;
+    font-family: "SF Mono", "Fira Code", monospace;
+    font-size: 12.5px; line-height: 1.5; white-space: pre-wrap;
+  }
+
+  .score-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 28px; }
+  .score-table th {
+    background: #f7f8fa; color: #57606a; font-weight: 600;
+    text-align: left; padding: 7px 10px; border: 1px solid #e5e7eb;
+  }
+  .score-table td { padding: 7px 10px; border: 1px solid #e5e7eb; vertical-align: top; }
+  .score-table tr:nth-child(even) td { background: #fafafa; }
+  .target-5 { font-weight: 700; color: #15803d; }
+
+  hr.divider { border: none; border-top: 1px solid #e5e7eb; margin: 28px 0; }
+
+  .footer {
+    text-align: center; color: #57606a; font-size: 11px;
+    margin-top: 40px; padding-top: 16px; border-top: 1px solid #e5e7eb;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <h1>IBM Bob L3 — Stand &amp; Deliver Script</h1>
+    <div class="subtitle">Control Edition — human-in-the-loop moments woven throughout · UK context · GBP</div>
+    <div class="badge-row">
+      <span class="badge badge-blue">~12 min recording</span>
+      <span class="badge badge-purple">AI Maturity: Delegate</span>
+      <span class="badge badge-green">Feature: Refund Preview on Cancel</span>
+      <span class="badge badge-amber">bigman-ibm/galaxium-travels issue #3</span>
+      <span class="badge badge-red">4 × control moments</span>
+    </div>
+  </div>
+
+  <div class="scoring-reminder">
+    <h3>Evaluator scoring — where each criterion lands</h3>
+    <table>
+      <tr><td>1. Pain + value</td><td>Opening (tab-completion trap) + Act 1 (£30k/month invisible capacity loss)</td></tr>
+      <tr><td>2. Use case</td><td>Acts 2–5 — full issue-to-PR lifecycle live; date-format obstacle raised and narrated</td></tr>
+      <tr><td>3. AI Maturity Curve</td><td>Act 3 (Delegate named + explained), Act 6 (Delegate → Tailor roadmap)</td></tr>
+      <tr><td>4. Call to action</td><td>Act 7 — specific PoX workshop, January, named stakeholders, explicit commitment ask</td></tr>
+    </table>
+  </div>
+
+  <div class="setup-block">
+    <h3>⚙ Before you hit record</h3>
+    <ol>
+      <li><code>git checkout -b stand-deliver-ma-01 &amp;&amp; git push -u origin stand-deliver-ma-01</code></li>
+      <li>Confirm clean: <code>git show HEAD:booking_system_backend/schemas.py | grep CancellationPreviewOut</code> → no output</li>
+      <li>Start the app: <code>./start.sh</code> → wait for Vite on <code>:5173</code></li>
+      <li>Start Bob: <code>bob</code> in a second terminal</li>
+      <li>Chrome tab 1: <code>http://localhost:5173</code> → My Bookings, signed in as Alice (active bookings visible)</li>
+      <li>Chrome tab 2: <code>https://github.com/bigman-ibm/galaxium-travels/issues/3</code></li>
+      <li>Chrome tab 3: <code>https://github.com/bigman-ibm/galaxium-travels</code></li>
+    </ol>
+  </div>
+
+  
+  <div class="act">
+    <div class="act-header">
+      <div class="act-num">0</div>
+      <div class="act-title">Opening — the problem with AI coding tools today</div>
+      <div class="act-time">~90 sec</div>
+    </div>
+    <div class="act-body">
+      <div class="block">
+        <span class="block-label label-say">SAY</span>
+        <div class="block-content">
+          <div class="say-text">
+            <p>"Most software teams have already tried an AI coding tool. GitHub Copilot, Cursor, something similar. And it's useful — it autocompletes functions, it speeds up boilerplate, it means you spend less time typing.</p>
+            <p>But here's what those tools don't do. They don't understand your codebase. They don't know that your departure times are stored in two different formats because two engineers made different choices two years apart. They don't know that in your architecture, every new API endpoint has to be placed above a specific line in the server file or it won't be exposed. They don't write the tests. They don't open the pull request. They give you a faster cursor — but you're still doing the work.</p>
+            <p>The question I want to answer today is: <span class="emphasis">what does it look like when you can actually hand the work to AI?</span> Not assisted by it. Delegating to it — with full visibility and control over what it does. That's what IBM Bob is built for."</p>
+          </div>
+        </div>
+      </div>
+      <div class="block">
+        <span class="block-label label-why">WHY</span>
+        <div class="block-content">
+          <div class="why-text">Land the differentiation from co-pilot tools before showing anything. And note you said "full visibility and control" — this seeds the trust conversation early.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="act">
+    <div class="act-header">
+      <div class="act-num">1</div>
+      <div class="act-title">The real cost — backlog debt isn't just inconvenient</div>
+      <div class="act-time">~90 sec</div>
+    </div>
+    <div class="act-body">
+      <div class="block">
+        <span class="block-label label-say">SAY</span>
+        <div class="block-content">
+          <div class="say-text">
+            <p>"Every software team I talk to has the same problem. The backlog is full of features that are ready to build — specified, prioritised, nothing blocking them except time. And time is what the team doesn't have, because they're context-switching between delivery, reviews, incidents and meetings.</p>
+            <p>Think about a team of twelve developers. If each of them loses just four hours a week to that overhead — that's 48 developer-hours a week. At a fully-loaded rate of £650 a day for a mid-level engineer in London, that's roughly <span class="emphasis">£30,000 a month of capacity that never reaches the backlog</span>. It's not waste you can see on a spreadsheet. It's just velocity that never materialises.</p>
+            <p>Let me show you what recapturing some of that looks like — and importantly, how you stay in control while it happens."</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="act">
+    <div class="act-header">
+      <div class="act-num">2</div>
+      <div class="act-title">Meet the codebase — and the gap</div>
+      <div class="act-time">~90 sec</div>
+    </div>
+    <div class="act-body">
+      <div class="block">
+        <span class="block-label label-do">DO</span>
+        <div class="block-content">Switch to Chrome → <code>http://localhost:5173</code>. Click <strong>My Bookings</strong>. Click <strong>Cancel</strong> on a booking. Show the bare "Are you sure?" dialog with no refund information.</div>
+      </div>
+      <div class="block">
+        <span class="block-label label-say">SAY</span>
+        <div class="block-content">
+          <div class="say-text">
+            <p>"This is Galaxium Travels — a realistic booking application. Python backend, React frontend, Java microservice handling reservations. Three services, shared database, end-to-end test suite. The kind of system a real product team maintains.</p>
+            <p>Here's something it's missing. When I cancel a booking, it just asks 'are you sure?' I have no idea what I'll get back. Full refund? A fee? Travel credit? Every real travel site — Trainline, British Airways, easyJet — shows you the breakdown before you confirm. This app doesn't. It's been in the backlog for three months."</p>
+          </div>
+        </div>
+      </div>
+      <div class="block">
+        <span class="block-label label-do">DO</span>
+        <div class="block-content">Switch to GitHub → issue #3. Scroll through slowly — show the acceptance criteria, the four policy tiers, and the design notes.</div>
+      </div>
+      <div class="block">
+        <span class="block-label label-say">SAY</span>
+        <div class="block-content">
+          <div class="say-text">
+            <p>"Here's the ticket. Issue three: <em>Refund preview on cancel.</em> Well-specified — four cancellation-policy tiers, acceptance criteria, design notes for the UI. A medium-sized feature: new backend endpoint, schema definition, frontend component, unit tests. Half a sprint for a mid-level developer, normally.</p>
+            <p>Now watch what I do instead."</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="act">
+    <div class="act-header">
+      <div class="act-num">3</div>
+      <div class="act-title">Delegate — hand Bob the task</div>
+      <div class="act-time">~3 min</div>
+    </div>
+    <div class="act-body">
+      <div class="block">
+        <span class="block-label label-do">DO</span>
+        <div class="block-content">Switch to the Bob terminal. Type this prompt — read it aloud as you type.</div>
+      </div>
+      <div class="prompt-box">Implement issue #3 from bigman-ibm/galaxium-travels. Read the issue, understand the codebase, plan what needs to change, then implement it on the current branch. Run the tests before committing.</div>
+      <div class="block">
+        <span class="block-label label-say">SAY</span>
+        <div class="block-content">
+          <div class="say-text">
+            <p>"That's the entire prompt. One sentence. Watch what happens next — because this is where Bob is different from every other tool.</p>
+            <p>It doesn't start writing code. The first thing it does is read — the issue, then the codebase. The service layer, the schemas, the existing tests, the frontend. It's building a picture of the system. And critically, before it touches a single file, it's going to show me a plan."</p>
+          </div>
+        </div>
+      </div>
+
+      
+      <div class="control-moment">
+        <div class="cm-header">🛑 Control Moment 1 — The Plan Review</div>
+        <p>When Bob surfaces its plan, <strong>pause the narrative here</strong>. Point to the plan on screen and say:</p>
+      </div>
+      <div class="block">
+        <span class="block-label label-say">SAY</span>
+        <div class="block-content">
+          <div class="say-text">
+            <p>"Here's something I want to point out. Bob has shown me exactly what it's going to do before doing any of it. I can read this plan right now. I could push back on it, ask it to take a different approach, or stop it entirely. I'm choosing to let it proceed — but that choice is mine. This isn't AI acting autonomously behind the scenes. It's AI working transparently, with me in the loop at every decision point."</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <span class="block-label label-say">SAY</span>
+        <div class="block-content">
+          <div class="say-text">
+            <p>"This is the <span class="emphasis">Delegate</span> stage of IBM's AI Maturity Curve. We've moved past Assist — tab-completion, function suggestions. We're handing Bob a complete piece of work. But Delegate doesn't mean hands-off. It means Bob does the work while I maintain oversight. The control is structural, not just a promise."</p>
+          </div>
+        </div>
+      </div>
+
+      
+      <div class="control-moment">
+        <div class="cm-header">🛑 Control Moment 2 — The Obstacle Discovery</div>
+        <p>When Bob flags the date-format inconsistency, <strong>pause and narrate it explicitly</strong>:</p>
+      </div>
+      <div class="block">
+        <span class="block-label label-say">SAY</span>
+        <div class="block-content">
+          <div class="say-text">
+            <p>"Stop there — look at what just happened. Bob found something the ticket didn't mention. The departure time is stored in two different formats across the codebase. The seeded database uses ISO 8601, the test fixtures use a plain date string. Those two formats existed because two different engineers made different choices, and nobody documented it.</p>
+            <p>Now notice what Bob does with that. It doesn't just plough ahead and hope for the best. It flags it, factors it into the implementation, and writes tests that cover both formats. That's not autocomplete. That's reasoning. And it's the kind of reasoning that stops a feature working perfectly in development and failing silently in production.</p>
+            <p>A co-pilot tool would have helped the developer write code faster. It wouldn't have found this."</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="act">
+    <div class="act-header">
+      <div class="act-num">4</div>
+      <div class="act-title">Watch it build — narrate the craft</div>
+      <div class="act-time">~3 min</div>
+    </div>
+    <div class="act-body">
+      <div class="block">
+        <span class="block-label label-do">DO</span>
+        <div class="block-content">As Bob writes, zoom in on each file: <code>booking_system_backend/services/booking.py</code> → <code>server.py</code> → <code>schemas.py</code> → frontend. Let viewers see the code — don't rush.</div>
+      </div>
+      <div class="block">
+        <span class="block-label label-say">SAY</span>
+        <div class="block-content">
+          <div class="say-text">
+            <p>"Now it's writing. The cancellation policy logic goes into the booking service — the tier calculation based on days to departure. Then the new endpoint in the server, placed deliberately above the FastAPI MCP mount point, so the route is automatically exposed as an AI tool. That's not an instruction we gave it — it read the architecture and followed the existing pattern.</p>
+            <p>Then the Pydantic schema. Then the frontend — a segmented proportion bar showing refund, fee, and travel credit as colour-coded bands. That came from the design notes in the issue. Bob didn't need a Figma mockup — it read the design intent and translated it into component code.</p>
+            <p>And every change it makes is consistent with the existing codebase. Same Union type pattern the rest of the service layer uses. Same error-handling conventions. It didn't invent a new way of doing things — it followed the patterns already there."</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="act">
+    <div class="act-header">
+      <div class="act-num">5</div>
+      <div class="act-title">The gates — tests, then PR</div>
+      <div class="act-time">~90 sec</div>
+    </div>
+    <div class="act-body">
+
+      
+      <div class="control-moment">
+        <div class="cm-header">🛑 Control Moment 3 — The Test Gate</div>
+        <p>Before Bob commits, it runs the full test suite. <strong>Call this out explicitly</strong> — it's a built-in control, not a manual step.</p>
+      </div>
+      <div class="block">
+        <span class="block-label label-say">SAY</span>
+        <div class="block-content">
+          <div class="say-text">
+            <p>"Before committing anything, Bob runs the full test suite. Not just the new tests — the entire backend suite to verify nothing regressed. This isn't something I asked it to do. It's part of how Bob works — it won't push code that breaks existing tests. If something had failed here, it would have fixed it before proceeding. The test suite is a gate, and Bob respects it."</p>
+          </div>
+        </div>
+      </div>
+      <div class="block">
+        <span class="block-label label-do">DO</span>
+        <div class="block-content">Watch the test output. Zoom in on the new test names — show all four cancellation tiers covered. Wait for green.</div>
+      </div>
+
+      
+      <div class="control-moment">
+        <div class="cm-header">🛑 Control Moment 4 — PR, Not Merge</div>
+        <p>When Bob opens the pull request, <strong>make the human gate explicit</strong>:</p>
+      </div>
+      <div class="block">
+        <span class="block-label label-do">DO</span>
+        <div class="block-content">Watch Bob commit and push. Switch to Chrome → GitHub → show the new PR on <code>bigman-ibm/galaxium-travels</code>. Point to the "Open" status — not merged.</div>
+      </div>
+      <div class="block">
+        <span class="block-label label-say">SAY</span>
+        <div class="block-content">
+          <div class="say-text">
+            <p>"There it is. A pull request — open, waiting for review. Not merged. Bob doesn't merge its own code. It delivers a complete, tested piece of work to the point where a human engineer reviews it and decides whether it goes in. That final gate is always yours.</p>
+            <p>So let's count the control points we just saw. Bob showed me a plan before writing anything. It flagged an unexpected problem rather than glossing over it. It ran the tests itself and would have stopped if they'd failed. And it opened a PR rather than pushing straight to main. At every step, the human is in the loop — not because we forced it, but because that's how Bob is designed to work."</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="act">
+    <div class="act-header">
+      <div class="act-num">6</div>
+      <div class="act-title">What this means — and where it goes next</div>
+      <div class="act-time">~90 sec</div>
+    </div>
+    <div class="act-body">
+      <div class="block">
+        <span class="block-label label-say">SAY</span>
+        <div class="block-content">
+          <div class="say-text">
+            <p>"What you just saw is the <span class="emphasis">Delegate</span> stage of IBM's AI Maturity Curve. Your team moves past using AI as a faster keyboard and starts treating it as something you can assign tasks to — with oversight built in. The developer's job shifts: from writing the code to defining the work clearly enough that Bob can deliver it. That's a higher-value activity. And it compounds.</p>
+            <p>The stage after Delegate is <span class="emphasis">Tailor</span>. That's where you train Bob on your own standards — your internal coding guidelines, your security policies, your architecture patterns, your team conventions. So every piece of code Bob ships is already compliant before it reaches a reviewer. You get velocity. You also get consistency at scale — and that's where the governance story becomes genuinely compelling.</p>
+            <p>Going back to those numbers: a twelve-person team, £30,000 a month of capacity Bob can start to absorb. And unlike most technology investments, you can prove it works in an afternoon."</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="act">
+    <div class="act-header">
+      <div class="act-num">7</div>
+      <div class="act-title">Close — the specific ask</div>
+      <div class="act-time">~60 sec</div>
+    </div>
+    <div class="act-body">
+      <div class="block">
+        <span class="block-label label-say">SAY</span>
+        <div class="block-content">
+          <div class="say-text">
+            <p>"The best way to prove this is in your environment, against your backlog. So the next step I'd propose is a focused proof-of-experience workshop — three hours, on-site, with your engineering leadership team. We pick two or three real tickets from your backlog, we run Bob against them, and by the end of the session you have a concrete view of where the highest-value automation sits in your specific codebase.</p>
+            <p>I can hold three dates in January. I'd want your VP of Engineering and two or three senior developers in the room — people who know the codebase well enough to judge whether what Bob produces is production-quality. <span class="emphasis">Can we agree on a date today?</span>"</p>
+          </div>
+        </div>
+      </div>
+      <div class="block">
+        <span class="block-label label-tip">TIP</span>
+        <div class="block-content">
+          <div class="tip-text">Stop here. Hold the pause for two full seconds. The silence is intentional — you've made the ask, let it land. Don't add anything after the question.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <table class="score-table">
+    <thead>
+      <tr><th>Criterion</th><th>Where covered</th><th>Target</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>1.</strong> Pain + value proposition</td>
+        <td>Opening (tab-completion trap) + Act 1 (£30k/month invisible capacity loss) — inaction feels costly before the demo starts</td>
+        <td class="target-5">5</td>
+      </tr>
+      <tr>
+        <td><strong>2.</strong> Use case</td>
+        <td>Acts 2–5: full issue-to-PR lifecycle live. Date-format obstacle surfaced and narrated as the key differentiator vs co-pilot tools</td>
+        <td class="target-5">5</td>
+      </tr>
+      <tr>
+        <td><strong>3.</strong> AI Maturity Curve</td>
+        <td>Act 3: Delegate named, explained, contrasted with Assist. Act 6: Delegate → Tailor roadmap with governance angle</td>
+        <td class="target-5">5</td>
+      </tr>
+      <tr>
+        <td><strong>4.</strong> Call to action</td>
+        <td>Act 7: specific PoX workshop, January dates, named stakeholders, explicit commitment question, deliberate pause</td>
+        <td class="target-5">5</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="setup-block" style="border-left-color:#57606a">
+    <h3 style="color:#57606a">🧹 Post-demo cleanup</h3>
+    <ol>
+      <li>Close the PR: <code>gh pr close &lt;PR_NUMBER&gt; --repo bigman-ibm/galaxium-travels</code></li>
+      <li>Delete local branch: <code>git checkout main &amp;&amp; git branch -D stand-deliver-ma-01</code></li>
+      <li>Delete remote branch: <code>git push origin --delete stand-deliver-ma-01</code></li>
+      <li>Increment counter to <code>ma-02</code> before next run</li>
+    </ol>
+  </div>
+
+  <div class="footer">Made with IBM Bob</div>
+</div>
+</body>
+</html>
