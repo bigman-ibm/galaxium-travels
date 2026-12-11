@@ -27,6 +27,22 @@ export interface Booking {
   price_paid: number;
 }
 
+export type CancellationTier = 'full_refund' | 'partial_refund' | 'minimal_credit' | 'forfeit';
+
+/** What the traveller gets back if they cancel now. All amounts are in credits. */
+export interface CancellationPreview {
+  booking_id: number;
+  tier: CancellationTier;
+  tier_label: string;
+  policy_text: string;
+  days_until_departure: number;
+  price_paid: number;
+  refund_amount: number;
+  fee_amount: number;
+  credit_amount: number;
+  forfeited_amount: number;
+}
+
 export interface User {
   user_id: number;
   name: string;

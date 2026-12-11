@@ -67,6 +67,23 @@ class BookingOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+CancellationTier = Literal['full_refund', 'partial_refund', 'minimal_credit', 'forfeit']
+
+
+class CancellationPreviewOut(BaseModel):
+    """What a traveller gets back if they cancel now. All amounts are in credits."""
+    booking_id: int
+    tier: CancellationTier
+    tier_label: str
+    policy_text: str
+    days_until_departure: int
+    price_paid: int
+    refund_amount: int
+    fee_amount: int
+    credit_amount: int
+    forfeited_amount: int  # Whatever is not refunded, charged as a fee or returned as credit
+
+
 class UserRegistration(BaseModel):
     name: str
     email: str

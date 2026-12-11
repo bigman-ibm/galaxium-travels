@@ -414,6 +414,51 @@ class TestCancelEndpoint:
         assert data["error_code"] == "BOOKING_NOT_FOUND"
 
 
+class TestCancellationPreviewEndpoint:
+    """Test /bookings/{booking_id}/cancellation-preview endpoint."""
+
+    def test_preview_returns_full_refund_for_seeded_format(self, client, db_session, sample_user_data):
+        user_id = client.post("/register", json=sample_user_data).json()["user_id"]
+        db_session.add(Flight(
+            origin="Earth",
+            destination="Mars",
+            departure_time="2099-01-01T09:00:00Z",
+            arrival_time="2099-01-01T17:00:00Z",
+            base_price=1000000,
+            economy_seats_available=4,
+            business_seats_available=3,
+            galaxium_seats_available=1
+        ))
+        db_session.commit()
+        flight = db_session.query(Flight).first()
+        db_session.add(Booking(
+            user_id=user_id,
+            flight_id=flight.flight_id,
+            status="booked",
+            booking_time="2098-12-01T10:00:00+00:00",
+            seat_class="economy",
+            price_paid=1000000
+        ))
+        db_session.commit()
+        booking = db_session.query(Booking).first()
+
+        response = client.get(f"/bookings/{booking.booking_id}/cancellation-preview")
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["tier"] == "full_refund"
+        assert data["refund_amount"] == 1000000
+        assert data["fee_amount"] == 0
+        assert data["credit_amount"] == 0
+        db_session.refresh(booking)
+        assert booking.status == "booked"
+
+    def test_preview_not_found(self, client, db_session):
+        response = client.get("/bookings/999/cancellation-preview")
+        assert response.status_code == 404
+        assert response.json()["detail"]["error_code"] == "BOOKING_NOT_FOUND"
+
+
 class TestHealthEndpoint:
     """Test health check endpoint."""
 
@@ -422,7 +467,6 @@ class TestHealthEndpoint:
         response = client.get("/")
         assert response.status_code == 200
         assert response.json() == {"status": "OK"}
-
 
 
 class TestFlightsEndpointFiltering:
